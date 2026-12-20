@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ウィジェットを選ぶ画面に出す見本（ListView は使えないので、カードを並べただけのもの） -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:padding="8dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@drawable/widget_card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="@font/gen_interface_jp_light" android:gravity="center_vertical"
+                android:lineSpacingExtra="2dp" android:maxLines="3" android:minHeight="52dp"
+                android:paddingLeft="14dp" android:paddingTop="10dp" android:paddingRight="20dp" android:paddingBottom="10dp"
+                android:text="買い物：牛乳、たまご、パン" android:textColor="@color/widget_text" android:textSize="14sp" />
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/widget_card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="@font/gen_interface_jp_light" android:gravity="center_vertical"
+                android:lineSpacingExtra="2dp" android:maxLines="3" android:minHeight="52dp"
+                android:paddingLeft="14dp" android:paddingTop="10dp" android:paddingRight="20dp" android:paddingBottom="10dp"
+                android:text="あした 10 時に歯医者\n保険証を忘れずに" android:textColor="@color/widget_text" android:textSize="14sp" />
+            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:layout_gravity="top|end"
+                android:src="@drawable/widget_ear_cut" />
+            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:layout_gravity="top|end"
+                android:src="@drawable/widget_ear_fold" />
+        </FrameLayout>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/widget_card">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="@font/gen_interface_jp_light" android:gravity="center_vertical"
+                android:lineSpacingExtra="2dp" android:maxLines="3" android:minHeight="52dp"
+                android:paddingLeft="14dp" android:paddingTop="10dp" android:paddingRight="20dp" android:paddingBottom="10dp"
+                android:text="読みたい本\n・吾輩は猫である" android:textColor="@color/widget_text" android:textSize="14sp" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_margin="8dp"
+        android:background="@drawable/widget_pill"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/widget_ic_plus" />
+
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="6dp"
+            android:fontFamily="@font/gen_interface_jp_light" android:singleLine="true" android:text="@string/widget_add"
+            android:textColor="@color/widget_on_accent" android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>

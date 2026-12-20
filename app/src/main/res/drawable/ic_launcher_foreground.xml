@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 猫のかたちのメモ（起動アニメ「耳ぴょこ」と同じ形）。ヒゲは白の半透明で控えめに -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.74" android:scaleY="0.74" android:pivotX="54" android:pivotY="53">
+        <path android:fillColor="@color/icon_cat" android:pathData="M34,44L38,26L51,38Z" />
+        <path android:fillColor="@color/icon_cat" android:pathData="M57,38L70,26L74,44Z" />
+        <path android:fillColor="@color/icon_cat"
+            android:pathData="M38,37H70A8,8 0 0 1 78,45V72A8,8 0 0 1 70,80H38A8,8 0 0 1 30,72V45A8,8 0 0 1 38,37Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M44,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M64,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+            android:pathData="M50,61q2,3.4 4,0q2,3.4 4,0" />
+        <path android:strokeColor="#8CFFFFFF" android:strokeWidth="1.4" android:strokeLineCap="round"
+            android:pathData="M33,59.5L40,60.5M33.5,64.5L40,63.5M75,59.5L68,60.5M74.5,64.5L68,63.5" />
+    </group>
+</vector>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  起動画面のアニメ「耳ぴょこ」：左耳 → 右耳の順に立ち、最後にまばたき（合計 約 0.9 秒）。
+  アイコン背景つきの起動画面では 240dp のうち中央の直径 160dp が見えるので、全体を 0.78 倍にしている
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="240dp" android:height="240dp"
+            android:viewportWidth="108" android:viewportHeight="108">
+            <group android:scaleX="0.78" android:scaleY="0.78" android:pivotX="54" android:pivotY="54">
+                <group android:name="earL" android:pivotX="42.5" android:pivotY="44" android:scaleY="0">
+                    <path android:fillColor="@color/icon_cat" android:pathData="M34,44L38,26L51,38Z" />
+                </group>
+                <group android:name="earR" android:pivotX="65.5" android:pivotY="44" android:scaleY="0">
+                    <path android:fillColor="@color/icon_cat" android:pathData="M57,38L70,26L74,44Z" />
+                </group>
+                <path android:fillColor="@color/icon_cat"
+                    android:pathData="M38,37H70A8,8 0 0 1 78,45V72A8,8 0 0 1 70,80H38A8,8 0 0 1 30,72V45A8,8 0 0 1 38,37Z" />
+                <group android:name="eyes" android:pivotX="54" android:pivotY="55">
+                    <path android:fillColor="#FFFFFF" android:pathData="M44,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
+                    <path android:fillColor="#FFFFFF" android:pathData="M64,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
+                </group>
+                <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+                    android:pathData="M50,61q2,3.4 4,0q2,3.4 4,0" />
+                <path android:strokeColor="#8CFFFFFF" android:strokeWidth="1.4" android:strokeLineCap="round"
+                    android:pathData="M33,59.5L40,60.5M33.5,64.5L40,63.5M75,59.5L68,60.5M74.5,64.5L68,63.5" />
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="earL">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1"
+                android:startOffset="120" android:duration="320"
+                android:interpolator="@android:anim/overshoot_interpolator" />
+        </aapt:attr>
+    </target>
+    <target android:name="earR">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1"
+                android:startOffset="250" android:duration="320"
+                android:interpolator="@android:anim/overshoot_interpolator" />
+        </aapt:attr>
+    </target>
+    <target android:name="eyes">
+        <aapt:attr name="android:animation">
+            <set android:ordering="sequentially">
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="1" android:valueTo="0.1"
+                    android:startOffset="680" android:duration="70" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="0.1" android:valueTo="1"
+                    android:duration="110" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

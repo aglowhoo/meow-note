@@ -1,0 +1,5 @@
+# gradlew は Unix の改行のままにする（CRLF になると Linux / Mac で動かない）
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.ttf binary

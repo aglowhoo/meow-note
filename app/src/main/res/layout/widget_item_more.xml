@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 件数が多いとき、一覧の最後に出す「続きを表示」（アプリを開く） -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item"
+    android:layout_width="match_parent"
+    android:layout_height="36dp"
+    android:fontFamily="@font/gen_interface_jp_light"
+    android:gravity="center"
+    android:text="@string/widget_more"
+    android:textColor="@color/widget_text_sub"
+    android:textSize="13sp" />

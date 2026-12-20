@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#FFF6F3EF</color>
+    <!-- アイコン（ランチャーのアイコンは端末のテーマで変えないので night 版は作らない） -->
+    <color name="icon_background">#FFF6F3EF</color>
+    <color name="icon_cat">#FFD9577A</color>
+    <!-- 起動画面 -->
+    <color name="splash_background">#FFF6F3EF</color>
+    <color name="splash_icon_background">#FFFFFFFF</color>
+    <!-- ウィジェット（ui/Theme.kt と同じ色。アプリのテーマ設定がライト / ダーク固定なら、コードで上書きする） -->
+    <color name="widget_background">#FFF6F3EF</color>
+    <color name="widget_card">#FFFFFFFF</color>
+    <color name="widget_text">#FF2B2F36</color>
+    <color name="widget_text_sub">#FF9A9EA8</color>
+    <color name="widget_accent">#FFD9577A</color>
+    <color name="widget_on_accent">#FFFFFFFF</color>
+    <color name="widget_ear">#FFD97C96</color>
+    <!-- 配色「壁紙に合わせる」のときの色（Android 12 以上で壁紙から作られるシステムの色を参照する）。
+         ui/Theme.kt はここから読み、ウィジェットは widget_dyn_* をホーム画面の側で解決してもらう -->
+    <color name="dyn_light_background">@android:color/system_neutral1_50</color>
+    <color name="dyn_light_card">@android:color/system_neutral1_10</color>
+    <color name="dyn_light_text">@android:color/system_neutral1_900</color>
+    <color name="dyn_light_text_sub">@android:color/system_neutral2_400</color>
+    <color name="dyn_light_accent">@android:color/system_accent1_600</color>
+    <color name="dyn_light_on_accent">@android:color/system_accent1_0</color>
+    <color name="dyn_light_ear">@android:color/system_accent3_400</color>
+    <color name="dyn_dark_background">@android:color/system_neutral1_900</color>
+    <color name="dyn_dark_card">@android:color/system_neutral1_800</color>
+    <color name="dyn_dark_text">@android:color/system_neutral1_100</color>
+    <color name="dyn_dark_text_sub">@android:color/system_neutral2_400</color>
+    <color name="dyn_dark_accent">@android:color/system_accent1_200</color>
+    <color name="dyn_dark_on_accent">@android:color/system_accent1_800</color>
+    <color name="dyn_dark_ear">@android:color/system_accent3_500</color>
+    <color name="widget_dyn_background">@color/dyn_light_background</color>
+    <color name="widget_dyn_card">@color/dyn_light_card</color>
+    <color name="widget_dyn_text">@color/dyn_light_text</color>
+    <color name="widget_dyn_text_sub">@color/dyn_light_text_sub</color>
+    <color name="widget_dyn_accent">@color/dyn_light_accent</color>
+    <color name="widget_dyn_on_accent">@color/dyn_light_on_accent</color>
+    <color name="widget_dyn_ear">@color/dyn_light_ear</color>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meow Note</string>
+    <string name="widget_name">メモの一覧</string>
+    <string name="widget_description">メモの一覧と「メモを書きはじめる」ボタン</string>
+    <string name="widget_add">メモを書きはじめる₍^. .^₎⟆</string>
+    <string name="widget_empty">メモがありません</string>
+    <string name="widget_more">続きを表示</string>
+</resources>
