@@ -2,6 +2,14 @@
 
 猫のかたちのアイコンの、シンプルなメモアプリです（Android 12 以上）。
 
+## 画面
+
+<p>
+  <img src="screenshots/list.png" alt="メモの一覧" width="240">
+  <img src="screenshots/check.png" alt="チェックリストの画面" width="240">
+  <img src="screenshots/dark.png" alt="ダークの画面" width="240">
+</p>
+
 ## できること
 
 - メモを月ごとに並べた一覧と、書いたら自動で保存される編集画面
