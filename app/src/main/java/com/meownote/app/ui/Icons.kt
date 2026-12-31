@@ -43,6 +43,7 @@ object MeowIcons {
         "M${cx - r} ${cy}a$r $r 0 1 0 ${r * 2} 0a$r $r 0 1 0 ${-r * 2} 0"
 
     val Settings = line("settings", "M4 8h9M17 8h3M4 16h3M11 16h9", circle(15f, 8f, 2.2f), circle(9f, 16f, 2.2f))
+    val Menu = icon("menu", "M3,6h18v2H3zM3,11h18v2H3zM3,16h18v2H3z")
     val Add = line("add", "M12 5v14M5 12h14")
     val Mic = line("mic", "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5 11a7 7 0 0 0 14 0M12 18v3")
     val More = icon(

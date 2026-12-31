@@ -54,6 +54,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -376,6 +377,12 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
                         .bringIntoViewRequester(cursorView)
                         .ignoreBringIntoView(),
                 )
+            }
+
+            HorizontalDivider(color = c.background, modifier = Modifier.padding(horizontal = 16.dp))
+            // 別のメモを開いたら、打ちかけは持ち越さない
+            key(state.key) {
+                TagBar(state.tags, vm.tags, onAdd = vm::addEditorTag, onRemove = vm::removeEditorTag)
             }
 
             if (note != null) {

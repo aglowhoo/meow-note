@@ -20,6 +20,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +59,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +73,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +86,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import kotlin.math.ceil
+import kotlinx.coroutines.launch
 
 private sealed interface Entry {
     val key: String
@@ -172,8 +179,37 @@ fun MeowApp(vm: MainViewModel) {
     BackHandler(enabled = !vm.selecting && vm.searchActive) { vm.closeSearch() }
     var confirmDeleteSelected by remember { mutableStateOf(false) }
 
+    // 引き出し（サイドバー）。上に別の画面があるときや、検索中・複数選択中は、左端から引いても開かない
+    val drawer = rememberSideDrawerState()
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    BackHandler(enabled = drawer.isOpen) { drawer.close() }
+    val covered = vm.editor != null || vm.showSettings
+    // 通知や共有で別の画面が開いたら閉じる
+    LaunchedEffect(covered) { if (covered) drawer.close() }
+    val swipeable by rememberUpdatedState(!covered && !vm.searchActive && !vm.selecting)
+    val edge = rememberEdgeSwipeWidth()
+
     Box(Modifier.fillMaxSize().background(c.background)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        SideDrawer(
+            state = drawer,
+            drawerWidth = 300.dp,
+            drawerContent = {
+                TagDrawer(total = vm.notes.size, tags = vm.tags, selected = vm.selectedTag) { tag ->
+                    vm.selectTag(tag)
+                    scope.launch { listState.scrollToItem(0) }
+                    drawer.close()
+                }
+            },
+        ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .edgeSwipeDrawer(edge, drawer, blocked = { !swipeable })
+                // 横に払った動きはここで受け取る。受け取らないと、指を離した所のメモやボタンが押される
+                .draggable(rememberDraggableState {}, Orientation.Horizontal)
+                .statusBarsPadding().navigationBarsPadding(),
+        ) {
             when {
                 vm.selecting -> SelectionBar(
                     count = vm.selection.size,
@@ -187,11 +223,13 @@ fun MeowApp(vm: MainViewModel) {
                     },
                 )
                 vm.searchActive -> SearchBar(
+                    tag = vm.selectedTag,
                     query = vm.query,
                     onQuery = vm::updateQuery,
                     onClose = vm::closeSearch,
                 )
                 else -> TopBar(
+                    tag = vm.selectedTag,
                     rollMonth = rollMonth,
                     earFilter = vm.earFilter,
                     onSearch = vm::openSearch,
@@ -204,6 +242,7 @@ fun MeowApp(vm: MainViewModel) {
                     EmptyState(
                         when {
                             vm.searchActive && vm.query.isNotBlank() -> EmptyKind.SEARCH
+                            vm.earFilter && vm.selectedTag != null -> EmptyKind.TAG_EAR
                             vm.earFilter -> EmptyKind.EAR
                             else -> EmptyKind.DEFAULT
                         }
@@ -237,8 +276,16 @@ fun MeowApp(vm: MainViewModel) {
                 }
             }
             AnimatedVisibility(visible = !vm.selecting) {
-                BottomBar(onAdd = { vm.openNew() }, onMic = startVoice)
+                BottomBar(
+                    onMenu = {
+                        focusManager.clearFocus()
+                        drawer.open()
+                    },
+                    onAdd = { vm.openNew() },
+                    onMic = startVoice,
+                )
             }
+        }
         }
 
         AnimatedVisibility(
@@ -297,6 +344,7 @@ private fun displayName(context: android.content.Context, uri: Uri): String? =
 
 @Composable
 private fun TopBar(
+    tag: String?,
     rollMonth: YearMonth?,
     earFilter: Boolean,
     onSearch: () -> Unit,
@@ -308,13 +356,16 @@ private fun TopBar(
         Modifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // タグで絞り込んでいる間は、月に変えずにタグの名前を出す
         AnimatedContent(
-            targetState = rollMonth,
+            targetState = if (tag == null) rollMonth else null,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             modifier = Modifier.weight(1f),
             label = "roll",
         ) { month ->
-            if (month == null) {
+            if (tag != null) {
+                Text("#$tag", color = c.text, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else if (month == null) {
                 Text("MEOW NOTE", color = c.text, fontSize = 15.sp, letterSpacing = 3.sp)
             } else {
                 Text(month.label(), color = c.text, fontSize = 20.sp)
@@ -334,7 +385,7 @@ private fun TopBar(
 
 /** 検索中の上部バー。入力するとすぐ一覧が絞り込まれる */
 @Composable
-private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+private fun SearchBar(tag: String?, query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
     val c = LocalMeowColors.current
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -354,7 +405,12 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            if (query.isEmpty()) Text("メモを検索", color = c.textSub, fontSize = 15.sp)
+            if (query.isEmpty()) {
+                Text(
+                    if (tag == null) "メモを検索" else "#$tag の中を検索",
+                    color = c.textSub, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
             BasicTextField(
                 value = query,
                 onValueChange = onQuery,
@@ -511,7 +567,7 @@ fun EarCorner(folded: Boolean, onClick: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-private enum class EmptyKind { DEFAULT, EAR, SEARCH }
+private enum class EmptyKind { DEFAULT, EAR, TAG_EAR, SEARCH }
 
 @Composable
 private fun EmptyState(kind: EmptyKind) {
@@ -519,7 +575,8 @@ private fun EmptyState(kind: EmptyKind) {
     val (title, summary) = when (kind) {
         EmptyKind.DEFAULT -> "Meow Note へようこそ" to "下のボタンから\nメモを書きはじめましょう"
         EmptyKind.EAR -> "目印をつけたメモはありません" to "メモの右端をタップすると\n目印をつけられます"
-        EmptyKind.SEARCH -> "一致するメモがみつかりません" to "目印で絞り込んでいるときは\nその中から検索されます"
+        EmptyKind.TAG_EAR -> "目印をつけたメモはありません" to "タグで絞り込んでいるときは\nその中から表示されます"
+        EmptyKind.SEARCH -> "一致するメモがみつかりません" to "タグや目印で絞り込んでいるときは\nその中から検索されます"
     }
     Column(
         Modifier.fillMaxSize().padding(32.dp),
@@ -533,13 +590,16 @@ private fun EmptyState(kind: EmptyKind) {
 }
 
 @Composable
-private fun BottomBar(onAdd: () -> Unit, onMic: () -> Unit) {
+private fun BottomBar(onMenu: () -> Unit, onAdd: () -> Unit, onMic: () -> Unit) {
     val c = LocalMeowColors.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconButton(onClick = onMenu) {
+            Icon(MeowIcons.Menu, contentDescription = "タグ", tint = c.text)
+        }
+        Spacer(Modifier.width(4.dp))
         Row(
             Modifier
                 .weight(1f)
@@ -561,6 +621,7 @@ private fun BottomBar(onAdd: () -> Unit, onMic: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Spacer(Modifier.width(8.dp))
         Box(
             Modifier.size(48.dp).clip(CircleShape).background(c.card).clickable(onClick = onMic),
             contentAlignment = Alignment.Center,

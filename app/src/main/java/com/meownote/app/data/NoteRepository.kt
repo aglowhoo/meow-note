@@ -12,6 +12,7 @@ import java.time.format.DateTimeParseException
 
 private const val DB_NAME = "note_db"
 private const val TABLE = "NOTE_TB"
+private const val TAG_TABLE = "TAG_TB"
 
 /** メモの DB。バックアップはこのファイルのコピーなので、表と列の名前を変えると前のバックアップが読めなくなる */
 private class NoteDbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, 1) {
@@ -31,6 +32,10 @@ private class NoteDbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME
         super.onOpen(db)
         // WAL を使わず DB を 1 ファイルに保つ（バックアップがファイルのコピーで済むように）
         db.disableWriteAheadLogging()
+        // タグの表は後から足した（4.0.0）。前の DB や前のバックアップにはないので、開くたびに用意する
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS $TAG_TABLE (note_id INTEGER NOT NULL, name TEXT NOT NULL, PRIMARY KEY (note_id, name))"
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
@@ -47,6 +52,7 @@ class NoteRepository(context: Context) {
     fun query(sort: SortOrder): List<Note> = synchronized(lock) {
         val column = if (sort.byUpdate) "update_date" else "creation_date"
         val dir = if (sort.newestFirst) "DESC" else "ASC"
+        val tags = tags()
         helper.readableDatabase.query(
             TABLE, arrayOf("_id", "text", "creation_date", "update_date", "ear"),
             null, null, null, null, "$column $dir, _id $dir",
@@ -60,6 +66,7 @@ class NoteRepository(context: Context) {
                             created = parseDate(c.getString(2)),
                             updated = parseDate(c.getString(3)),
                             ear = c.getInt(4),
+                            tags = tags[c.getLong(0)].orEmpty(),
                         )
                     )
                 }
@@ -79,11 +86,33 @@ class NoteRepository(context: Context) {
                 created = parseDate(c.getString(2)),
                 updated = parseDate(c.getString(3)),
                 ear = c.getInt(4),
+                tags = tags()[id].orEmpty(),
             )
         }
     }
 
-    fun insert(text: String, ear: Int): Long = synchronized(lock) {
+    /** メモの id ごとのタグ（付けた順） */
+    private fun tags(): Map<Long, List<String>> =
+        helper.readableDatabase.query(TAG_TABLE, arrayOf("note_id", "name"), null, null, null, null, "rowid").use { c ->
+            buildMap<Long, MutableList<String>> {
+                while (c.moveToNext()) getOrPut(c.getLong(0)) { mutableListOf() }.add(c.getString(1))
+            }
+        }
+
+    fun addTag(id: Long, name: String) = synchronized(lock) {
+        helper.writableDatabase.insertWithOnConflict(TAG_TABLE, null, tagValues(id, name), SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    fun removeTag(id: Long, name: String) = synchronized(lock) {
+        helper.writableDatabase.delete(TAG_TABLE, "note_id=? AND name=?", arrayOf(id.toString(), name))
+    }
+
+    private fun tagValues(id: Long, name: String) = ContentValues().apply {
+        put("note_id", id)
+        put("name", name)
+    }
+
+    fun insert(text: String, ear: Int, tags: List<String> = emptyList()): Long = synchronized(lock) {
         val now = LocalDateTime.now().format(DB_DATE_FORMAT)
         val values = ContentValues().apply {
             put("title", "TITLE")
@@ -92,7 +121,16 @@ class NoteRepository(context: Context) {
             put("update_date", now)
             put("ear", ear)
         }
-        helper.writableDatabase.insertOrThrow(TABLE, null, values)
+        val db = helper.writableDatabase
+        db.beginTransaction()
+        try {
+            val id = db.insertOrThrow(TABLE, null, values)
+            tags.forEach { db.insertOrThrow(TAG_TABLE, null, tagValues(id, it)) }
+            db.setTransactionSuccessful()
+            id
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun updateText(id: Long, text: String) = synchronized(lock) {
@@ -113,7 +151,10 @@ class NoteRepository(context: Context) {
         val db = helper.writableDatabase
         db.beginTransaction()
         try {
-            ids.forEach { db.delete(TABLE, "_id=?", arrayOf(it.toString())) }
+            ids.forEach {
+                db.delete(TABLE, "_id=?", arrayOf(it.toString()))
+                db.delete(TAG_TABLE, "note_id=?", arrayOf(it.toString()))
+            }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()

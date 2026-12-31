@@ -3,13 +3,14 @@ package com.meownote.app.data
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-/** メモ 1 件。DB の NOTE_TB の 1 行に対応する（title 列は使っていないので持たない） */
+/** メモ 1 件。DB の NOTE_TB の 1 行と、TAG_TB のタグ（title 列は使っていないので持たない） */
 data class Note(
     val id: Long,
     val text: String,
     val created: LocalDateTime,
     val updated: LocalDateTime,
     val ear: Int,
+    val tags: List<String> = emptyList(),
 ) {
     val isEarFolded: Boolean get() = ear >= 1
 }

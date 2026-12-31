@@ -13,7 +13,11 @@ import com.meownote.app.data.Note
 import com.meownote.app.data.NoteRepository
 import com.meownote.app.data.Prefs
 import com.meownote.app.data.Settings
+import com.meownote.app.data.Tag
 import com.meownote.app.data.TextExport
+import com.meownote.app.data.cleanTagName
+import com.meownote.app.data.countTags
+import com.meownote.app.data.tagKey
 import com.meownote.app.pin.MAX_PINS
 import com.meownote.app.pin.PinNotifier
 import com.meownote.app.pin.PinResult
@@ -25,7 +29,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 編集中のメモ。id が null なら新しいメモ。key は開くたびに変わる（入力欄の状態を開き直しで持ち越さないため） */
-data class EditorState(val id: Long?, val initialText: String, val ear: Int, val key: Long)
+data class EditorState(
+    val id: Long?,
+    val initialText: String,
+    val ear: Int,
+    val key: Long,
+    val tags: List<String> = emptyList(),
+)
 
 /** id は同じ文言が続いたときも表示し直すためのもの */
 data class UiMessage(val text: String, val id: Long)
@@ -37,6 +47,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val sounds = Sounds(app)
 
     var notes by mutableStateOf<List<Note>>(emptyList())
+        private set
+
+    /** 全部のメモのタグと件数（名前順） */
+    var tags by mutableStateOf<List<Tag>>(emptyList())
+        private set
+
+    /** 絞り込んでいるタグ。null は「すべて」。保存はしない */
+    var selectedTag by mutableStateOf<String?>(null)
         private set
     var loaded by mutableStateOf(false)
         private set
@@ -87,9 +105,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val visibleNotes: List<Note>
         get() {
             var list = if (earFilter) notes.filter { it.isEarFolded || it.id in tempVisible } else notes
+            selectedTag?.let { tag ->
+                val key = tagKey(tag)
+                list = list.filter { note -> note.tags.any { tagKey(it) == key } }
+            }
             val q = query.trim()
             if (searchActive && q.isNotEmpty()) {
-                list = list.filter { matchesSearch(it.text, q, settings.orthographicSearch) }
+                val orthographic = settings.orthographicSearch
+                // 本文かタグのどちらか。タグは「#料理」と打っても当たるように # を付けて比べる
+                list = list.filter { note ->
+                    matchesSearch(note.text, q, orthographic) || note.tags.any { matchesSearch("#$it", q, orthographic) }
+                }
             }
             return list
         }
@@ -115,6 +141,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun refreshNotes() {
         val list = withContext(Dispatchers.IO) { repo.query(settings.sort) }
         notes = list
+        tags = countTags(list.map { it.tags })
+        // 選んでいるタグを持つメモがなくなったら「すべて」に戻す
+        selectedTag = selectedTag?.let { selected -> tags.firstOrNull { tagKey(it.name) == tagKey(selected) }?.name }
         withContext(Dispatchers.IO) {
             pins.sync(list)
             NoteListWidget.updateAll(getApplication())
@@ -145,6 +174,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // ウィジェットの色と改行の扱いはアプリの設定に合わせている
         if (new.theme != old.theme || new.palette != old.palette || new.useLineBreaks != old.useLineBreaks) {
             viewModelScope.launch(Dispatchers.IO) { NoteListWidget.updateAll(getApplication()) }
+        }
+    }
+
+    // ---- タグ ----
+
+    fun selectTag(name: String?) {
+        selectedTag = name
+    }
+
+    /** 編集中のメモにタグを付ける。新しいメモのタグは、メモを保存するときに一緒に保存する */
+    fun addEditorTag(input: String) {
+        val e = editor ?: return
+        val cleaned = cleanTagName(input)
+        if (cleaned.isEmpty()) return
+        val key = tagKey(cleaned)
+        if (e.tags.any { tagKey(it) == key }) return
+        // 同じタグがすでにあれば、その書き方にそろえる
+        val name = tags.firstOrNull { tagKey(it.name) == key }?.name ?: cleaned
+        editor = e.copy(tags = e.tags + name)
+        val id = e.id ?: return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.addTag(id, name) }
+            refreshNotes()
+        }
+    }
+
+    fun removeEditorTag(name: String) {
+        val e = editor ?: return
+        editor = e.copy(tags = e.tags - name)
+        val id = e.id ?: return
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { repo.removeTag(id, name) }
+            refreshNotes()
         }
     }
 
@@ -238,7 +300,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openNote(note: Note) {
         editorDraft = note.text
-        editor = EditorState(note.id, note.text, note.ear, ++editorSeq)
+        editor = EditorState(note.id, note.text, note.ear, ++editorSeq, note.tags)
     }
 
     fun updateDraft(text: String) {
@@ -292,7 +354,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return when {
             e.id == null && text.isBlank() -> null
             e.id == null -> {
-                val id = withContext(Dispatchers.IO) { repo.insert(text, e.ear) }
+                val id = withContext(Dispatchers.IO) { repo.insert(text, e.ear, e.tags) }
                 editor = editor?.copy(id = id, initialText = text)
                 refreshNotes()
                 id
@@ -408,7 +470,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 e.id == null && text.isBlank() -> Unit
                 e.id == null -> {
-                    val id = withContext(Dispatchers.IO) { repo.insert(text, e.ear) }
+                    withContext(Dispatchers.IO) { repo.insert(text, e.ear, e.tags) }
                     say("メモを作成しました")
                 }
                 text == e.initialText -> Unit
@@ -464,6 +526,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             result.onSuccess { count ->
+                selectedTag = null
                 earFilter = false
                 tempVisible = emptySet()
                 say("メモを復元しました（${count} 件）")
