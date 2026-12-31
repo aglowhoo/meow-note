@@ -326,11 +326,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         say("ピンを外しました")
     }
 
-    fun unpinAll() {
-        pins.unpinAll()
-        say("ピンをすべて外しました")
-    }
-
     // ---- ホーム画面に追加 ----
 
     fun addShortcut(text: String, label: String) {

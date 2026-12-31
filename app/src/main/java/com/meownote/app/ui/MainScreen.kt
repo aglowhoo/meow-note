@@ -45,8 +45,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -199,8 +197,6 @@ fun MeowApp(vm: MainViewModel) {
                     onSearch = vm::openSearch,
                     onFilter = vm::toggleEarFilter,
                     onSettings = vm::openSettings,
-                    hasPins = vm.pinnedIds.isNotEmpty(),
-                    onUnpinAll = vm::unpinAll,
                 )
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -306,11 +302,8 @@ private fun TopBar(
     onSearch: () -> Unit,
     onFilter: () -> Unit,
     onSettings: () -> Unit,
-    hasPins: Boolean,
-    onUnpinAll: () -> Unit,
 ) {
     val c = LocalMeowColors.current
-    var menu by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -333,16 +326,8 @@ private fun TopBar(
         IconButton(onClick = onFilter) {
             CatFace(color = c.accent, filled = earFilter)
         }
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(MeowIcons.More, contentDescription = "メニュー", tint = c.text)
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                if (hasPins) {
-                    DropdownMenuItem(text = { Text("ピンをすべて外す") }, onClick = { menu = false; onUnpinAll() })
-                }
-                DropdownMenuItem(text = { Text("アプリ設定") }, onClick = { menu = false; onSettings() })
-            }
+        IconButton(onClick = onSettings) {
+            Icon(MeowIcons.Settings, contentDescription = "設定", tint = c.text)
         }
     }
 }

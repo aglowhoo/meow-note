@@ -52,11 +52,6 @@ class PinNotifier(context: Context) {
         nm.cancel(TAG, id.toInt())
     }
 
-    fun unpinAll() {
-        ids.forEach { nm.cancel(TAG, it.toInt()) }
-        store(emptyList())
-    }
-
     /** ピンした通知をメモの今の内容で出し直す。消えたメモのピンは外す */
     fun sync(notes: List<Note>) {
         val byId = notes.associateBy { it.id }
@@ -109,7 +104,7 @@ class PinNotifier(context: Context) {
             .setContentTitle(title)
             .setContentIntent(PendingIntent.getActivity(ctx, requestCode, open, flags))
             // Android 14 以降は固定通知もスワイプで消せてしまう（OS の仕様で止められない）ので、消されたらすぐ出し直す。
-            // ピンを外すのはアプリの中から（編集画面のピンのボタン、メニューの「ピンをすべて外す」）
+            // ピンを外すのはアプリの中から（編集画面のピンのボタン）
             .setDeleteIntent(dismissedPending)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
