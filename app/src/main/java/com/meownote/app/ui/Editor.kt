@@ -62,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -85,20 +84,11 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.meownote.app.data.TextEdit
-import com.meownote.app.data.adjustInput
 import com.meownote.app.data.displayDate
-import com.meownote.app.data.findCheckItems
-import com.meownote.app.data.isItemSelected
-import com.meownote.app.data.shiftLevel
-import com.meownote.app.data.toggleCheck
-import com.meownote.app.data.toggleItem
 import com.meownote.app.pin.PinNotifier
 import java.time.format.DateTimeFormatter
 
 private val EDIT_DATE = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm")
-
-private fun TextFieldValue.toEdit() = TextEdit(text, selection.start, selection.end)
 
 /** 内側の部品が出す「ここが見えるように動かして」を止める。外側（cursorView）から出すものは止めない */
 private fun Modifier.ignoreBringIntoView() = this then IgnoreBringIntoView
@@ -125,7 +115,6 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
         value = v
         vm.updateDraft(v.text)
     }
-    val setEdit = { e: TextEdit -> setText(TextFieldValue(e.text, TextRange(e.start, e.end))) }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmSave by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -286,7 +275,6 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
             val links = remember(value.text, vm.settings.autoLink) {
                 if (vm.settings.autoLink) findLinks(value.text) else emptyList()
             }
-            val checkItems = remember(value.text) { findCheckItems(value.text) }
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
             // 入力中は、打つ・貼り付ける・カーソルを動かす・キーボードの高さが変わるたびに、カーソルの行が見える位置まで動かす。
             // この入力欄（古い形の BasicTextField）が自分で動かすのはフォーカスを得たときだけで、しかもタップ前の
@@ -296,15 +284,13 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
             val density = LocalDensity.current
             val imeBottom = WindowInsets.ime.getBottom(density)
             var lastImeBottom by remember { mutableIntStateOf(0) }
-            // チェックを切り替えた直後の中身。カーソルが画面の外にあっても、ここから変わるまでは追いかけない
-            var justChecked by remember { mutableStateOf<TextEdit?>(null) }
             LaunchedEffect(layout, value.selection, imeBottom, focused) {
                 // キーボードが閉じていくときは動かさない（読んでいる場所が変わらないように）
                 val imeShrinking = imeBottom < lastImeBottom
                 lastImeBottom = imeBottom
                 if (imeShrinking) return@LaunchedEffect
                 val l = layout ?: return@LaunchedEffect
-                if (!focused || value.toEdit() == justChecked) return@LaunchedEffect
+                if (!focused) return@LaunchedEffect
                 val cursor = l.getCursorRect(value.selection.end.coerceIn(0, l.layoutInput.text.length))
                 // キーボードにぴったり付かないよう、下に 1 行ぶんの余白を残す
                 cursorView.bringIntoView(Rect(cursor.left, cursor.top, cursor.right, cursor.bottom + cursor.height))
@@ -317,7 +303,6 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
                     imeShown = true
                 } else if (imeShown) {
                     imeShown = false
-                    justChecked = null
                     focusManager.clearFocus()
                 }
             }
@@ -353,18 +338,9 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
                         modifier = Modifier.padding(start = 18.dp),
                     )
                 }
-                val fontPx = with(density) { vm.settings.editorFontSize.sp.toPx() }
                 BasicTextField(
                     value = value,
-                    onValueChange = { new ->
-                        val typed = new.toEdit()
-                        val adjusted = adjustInput(value.toEdit(), typed)
-                        when {
-                            adjusted == typed -> setText(new)
-                            adjusted.text == typed.text -> setText(new.copy(selection = TextRange(adjusted.start, adjusted.end)))
-                            else -> setEdit(adjusted)
-                        }
-                    },
+                    onValueChange = setText,
                     textStyle = TextStyle(
                         color = c.text,
                         fontSize = vm.settings.editorFontSize.sp,
@@ -372,26 +348,19 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
                         fontFamily = GenInterface,
                     ),
                     cursorBrush = SolidColor(c.accent),
-                    visualTransformation = if (links.isEmpty() && checkItems.isEmpty()) {
-                        VisualTransformation.None
-                    } else {
-                        NoteHighlight(links, c.accent, checkItems, c.textSub)
-                    },
+                    visualTransformation = if (links.isEmpty()) VisualTransformation.None else NoteHighlight(links, c.accent),
                     onTextLayout = { layout = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        // リンクとチェックボックスを軽くタップしたときだけ横取りする（リンクは「開く / テキストを編集」を聞く）。
+                        .padding(start = 18.dp)
+                        // リンクを軽くタップしたときだけ横取りする（「開く / テキストを編集」を聞く）。
                         // 長押しやドラッグは入力欄にそのまま渡す（文字の選択やスクロールのため）
-                        .pointerInput(links, checkItems, fontPx) {
-                            if (links.isEmpty() && checkItems.isEmpty()) return@pointerInput
-                            // 左の余白もチェックボックスのタップとして受けるため、余白の外側で待つ。文字の位置はその分ずれる
-                            val textOrigin = Offset(18.dp.toPx(), 0f)
+                        .pointerInput(links) {
+                            if (links.isEmpty()) return@pointerInput
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                 val l = layout ?: return@awaitEachGesture
-                                val item = checkItemAt(l, down.position - textOrigin, checkItems, fontPx)
-                                val link = if (item == null) linkAt(l, down.position - textOrigin, links) else null
-                                if (item == null && link == null) return@awaitEachGesture
+                                val link = linkAt(l, down.position, links) ?: return@awaitEachGesture
                                 val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                                     waitForUpOrCancellation(PointerEventPass.Initial)
                                 } ?: return@awaitEachGesture
@@ -399,22 +368,13 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
                                     return@awaitEachGesture
                                 }
                                 up.consume()
-                                if (link != null) {
-                                    linkTapped = link to l.getOffsetForPosition(up.position - textOrigin)
-                                } else if (item != null) {
-                                    val (checked, order) = toggleCheck(value.toEdit(), item.row, vm.checkOrder)
-                                    vm.checkOrder = order
-                                    setEdit(checked)
-                                    if (focused) justChecked = checked
-                                }
+                                linkTapped = link to l.getOffsetForPosition(up.position)
                             }
                         }
-                        .padding(start = 18.dp)
                         .focusRequester(focus)
                         .onFocusChanged { focused = it.isFocused }
                         .bringIntoViewRequester(cursorView)
-                        .ignoreBringIntoView()
-                        .drawBehind { layout?.let { drawCheckBoxes(it, checkItems, fontPx, c) } },
+                        .ignoreBringIntoView(),
                 )
             }
 
@@ -429,19 +389,6 @@ fun EditorOverlay(state: EditorState, vm: MainViewModel) {
                     Spacer(Modifier.width(6.dp))
                     Text(note.displayDate(vm.settings.sort).format(EDIT_DATE), color = c.textSub, fontSize = 13.sp)
                 }
-            }
-
-            if (focused && imeBottom > 0) {
-                HorizontalDivider(color = c.background, modifier = Modifier.padding(horizontal = 16.dp))
-                val edit = value.toEdit()
-                val outdented = remember(edit) { shiftLevel(edit, -1) }
-                val indented = remember(edit) { shiftLevel(edit, 1) }
-                ChecklistToolbar(
-                    isItem = remember(edit) { isItemSelected(edit) },
-                    onToggle = { setEdit(toggleItem(value.toEdit())) },
-                    onOutdent = outdented?.let { { setEdit(it) } },
-                    onIndent = indented?.let { { setEdit(it) } },
-                )
             }
         }
     }

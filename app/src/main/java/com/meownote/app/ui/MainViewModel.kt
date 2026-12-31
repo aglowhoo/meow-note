@@ -9,13 +9,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.meownote.app.data.BackupException
-import com.meownote.app.data.CheckOrders
 import com.meownote.app.data.Note
 import com.meownote.app.data.NoteRepository
 import com.meownote.app.data.Prefs
 import com.meownote.app.data.Settings
 import com.meownote.app.data.TextExport
-import com.meownote.app.data.differsOnlyInChecks
 import com.meownote.app.pin.MAX_PINS
 import com.meownote.app.pin.PinNotifier
 import com.meownote.app.pin.PinResult
@@ -35,7 +33,6 @@ data class UiMessage(val text: String, val id: Long)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = NoteRepository(app)
     private val prefs = Prefs(app)
-    private val checkOrders = CheckOrders(app)
     private val pins = PinNotifier(app)
     private val sounds = Sounds(app)
 
@@ -74,9 +71,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 編集中の本文（入力のたびに更新）。共有や通知から別のメモを開くとき、今のメモを保存するのに使う */
     private var editorDraft: String? = null
-
-    /** 編集中のメモの、チェック項目の元の並び。本文と一緒に保存する */
-    var checkOrder: List<String> = emptyList()
 
     /** 通知にピンしているメモ */
     var pinnedIds by mutableStateOf(pins.ids.toSet())
@@ -195,7 +189,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         selection = emptySet()
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repo.delete(ids) }
-            checkOrders.delete(ids)
             NoteShortcuts.disable(getApplication(), ids)
             tempVisible = tempVisible - ids
             say("${ids.size} 件のメモを削除しました")
@@ -240,13 +233,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openNew(initialText: String = "") {
         editorDraft = initialText
-        checkOrder = emptyList()
         editor = EditorState(null, initialText, if (settings.defaultEar) 1 else 0, ++editorSeq)
     }
 
     fun openNote(note: Note) {
         editorDraft = note.text
-        checkOrder = checkOrders.load(note.id)
         editor = EditorState(note.id, note.text, note.ear, ++editorSeq)
     }
 
@@ -298,19 +289,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun commitEditor(text: String): Long? {
         val e = editor ?: return null
-        val order = checkOrder
         return when {
             e.id == null && text.isBlank() -> null
             e.id == null -> {
                 val id = withContext(Dispatchers.IO) { repo.insert(text, e.ear) }
-                checkOrders.save(id, text, order)
                 editor = editor?.copy(id = id, initialText = text)
                 refreshNotes()
                 id
             }
             text != e.initialText && text.isNotBlank() -> {
-                withContext(Dispatchers.IO) { repo.updateText(e.id, text, differsOnlyInChecks(e.initialText, text)) }
-                checkOrders.save(e.id, text, order)
+                withContext(Dispatchers.IO) { repo.updateText(e.id, text) }
                 editor = editor?.copy(initialText = text)
                 refreshNotes()
                 e.id
@@ -419,7 +407,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** 編集画面を閉じる。内容が変わっていれば保存する */
     fun closeEditor(text: String) {
         val e = editor ?: return
-        val order = checkOrder
         editor = null
         editorDraft = null
         viewModelScope.launch {
@@ -427,14 +414,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 e.id == null && text.isBlank() -> Unit
                 e.id == null -> {
                     val id = withContext(Dispatchers.IO) { repo.insert(text, e.ear) }
-                    checkOrders.save(id, text, order)
                     say("メモを作成しました")
                 }
                 text == e.initialText -> Unit
                 text.isBlank() -> say("空のメモは保存しません（元の内容のままです）")
                 else -> {
-                    withContext(Dispatchers.IO) { repo.updateText(e.id, text, differsOnlyInChecks(e.initialText, text)) }
-                    checkOrders.save(e.id, text, order)
+                    withContext(Dispatchers.IO) { repo.updateText(e.id, text) }
                     say("変更を保存しました")
                 }
             }
@@ -454,7 +439,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (e.id == null) return
         viewModelScope.launch {
             withContext(Dispatchers.IO) { repo.delete(listOf(e.id)) }
-            checkOrders.delete(listOf(e.id))
             NoteShortcuts.disable(getApplication(), listOf(e.id))
             tempVisible = tempVisible - e.id
             say("メモを削除しました")
@@ -485,7 +469,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             result.onSuccess { count ->
-                checkOrders.clear() // 同じ id でも別のメモかもしれない
                 earFilter = false
                 tempVisible = emptySet()
                 say("メモを復元しました（${count} 件）")

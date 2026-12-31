@@ -77,7 +77,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meownote.app.R
 import com.meownote.app.data.Note
-import com.meownote.app.data.checklistDisplayText
 import com.meownote.app.data.displayDate
 import java.time.LocalDate
 import java.time.YearMonth
@@ -475,9 +474,8 @@ private fun NoteCard(
                 )
             }
         }
-        val text = remember(note.text) { checklistDisplayText(note.text).trim() }
         Text(
-            if (useLineBreaks) text else text.replace('\n', ' '),
+            if (useLineBreaks) note.text.trim() else note.text.trim().replace('\n', ' '),
             color = c.text,
             fontSize = CARD_FONT_SIZE,
             lineHeight = CARD_LINE_HEIGHT,

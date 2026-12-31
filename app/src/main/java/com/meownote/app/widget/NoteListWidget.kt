@@ -18,7 +18,6 @@ import com.meownote.app.data.Note
 import com.meownote.app.data.NoteRepository
 import com.meownote.app.data.Prefs
 import com.meownote.app.data.SortOrder
-import com.meownote.app.data.checklistDisplayText
 import com.meownote.app.pin.ACTION_OPEN_NOTE
 import com.meownote.app.pin.EXTRA_NOTE_ID
 import com.meownote.app.ui.DarkMeow
@@ -150,7 +149,7 @@ class NoteListWidget : AppWidgetProvider() {
         private fun noteItem(context: Context, note: Note, palette: Palette, useLineBreaks: Boolean): RemoteViews {
             val item = RemoteViews(context.packageName, R.layout.widget_item_note)
             // アプリの一覧と同じく、設定「一覧で改行を表示する」がオフなら改行を詰める
-            val text = checklistDisplayText(note.text).trim().take(PREVIEW_CHARS)
+            val text = note.text.trim().take(PREVIEW_CHARS)
             item.setTextViewText(R.id.text, if (useLineBreaks) text else text.replace('\n', ' '))
             palette.apply(item, R.id.item, "setBackgroundTintList", Slot.CARD)
             palette.apply(item, R.id.text, "setTextColor", Slot.TEXT)

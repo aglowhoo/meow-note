@@ -11,7 +11,6 @@ import androidx.core.content.edit
 import com.meownote.app.MainActivity
 import com.meownote.app.R
 import com.meownote.app.data.Note
-import com.meownote.app.data.checklistDisplayText
 
 /** 通知やショートカットからメモを開くときの Intent */
 const val ACTION_OPEN_NOTE = "com.meownote.app.OPEN_NOTE"
@@ -133,9 +132,9 @@ class PinNotifier(context: Context) {
         private const val TAG = "pinned_note"
         private const val SILENT_GROUP = "pin_silent"
 
-        /** 1 行目をタイトル、2 行目以降（前後の空白を除く）を本文にする。チェック項目は ☐ / ☑ で見せる */
+        /** 1 行目をタイトル、2 行目以降（前後の空白を除く）を本文にする */
         fun splitTitle(text: String): Pair<String, String> {
-            val t = checklistDisplayText(text).trim()
+            val t = text.trim()
             val i = t.indexOf('\n')
             return if (i < 0) t to "" else t.substring(0, i).trim() to t.substring(i + 1).trim()
         }

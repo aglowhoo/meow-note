@@ -19,9 +19,6 @@ class ExportAndPinTest {
     @Test fun titleSkipsLeadingBlankLines() =
         assertEquals("メモ" to "", PinNotifier.splitTitle("\n\n メモ \n"))
 
-    @Test fun checklistUsesBoxes() =
-        assertEquals("☐ 牛乳" to "☑ 卵", PinNotifier.splitTitle("- [ ] 牛乳\n- [x] 卵"))
-
     @Test fun textUsesCrlf() {
         val out = ByteArrayOutputStream()
         TextExport.writeText(out, "a\nb\r\nc")

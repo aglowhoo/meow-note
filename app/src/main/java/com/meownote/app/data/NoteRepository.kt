@@ -95,11 +95,10 @@ class NoteRepository(context: Context) {
         helper.writableDatabase.insertOrThrow(TABLE, null, values)
     }
 
-    /** チェックの切り替えだけなら更新日時を変えない（並び順が変わらないように） */
-    fun updateText(id: Long, text: String, onlyChecks: Boolean) = synchronized(lock) {
+    fun updateText(id: Long, text: String) = synchronized(lock) {
         val values = ContentValues().apply {
             put("text", text)
-            if (!onlyChecks) put("update_date", LocalDateTime.now().format(DB_DATE_FORMAT))
+            put("update_date", LocalDateTime.now().format(DB_DATE_FORMAT))
         }
         helper.writableDatabase.update(TABLE, values, "_id=?", arrayOf(id.toString()))
     }
