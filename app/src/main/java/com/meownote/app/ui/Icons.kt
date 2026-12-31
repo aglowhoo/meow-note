@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * アイコンライブラリを入れずに済むよう、使う分だけ自前で持つ。
- * line は Meow シリーズ共通の線の形（`../meow-layout.md`）、icon は Material アイコンの塗りの形
+ * line は Meow シリーズ共通の線の形、icon は Material アイコンの塗りの形
  */
 object MeowIcons {
     private fun icon(name: String, path: String) = ImageVector.Builder(
@@ -82,6 +82,33 @@ object MeowIcons {
             "s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8zM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z",
     )
     val Delete = line("delete", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")
+
+    /** 設定画面のいちばん下の猫。アプリのアイコン（ic_launcher_foreground.xml）から地の丸を除いた絵 */
+    fun cat(body: Color): ImageVector = ImageVector.Builder(
+        name = "cat", defaultWidth = 34.dp, defaultHeight = 38.dp, viewportWidth = 56f, viewportHeight = 62f,
+    ).addGroup(translationX = -26f, translationY = -22f)
+        .addPath(
+            pathData = addPathNodes(
+                "M34,44L38,26L51,38ZM57,38L70,26L74,44ZM38,37H70A8,8 0,0 1,78 45V72A8,8 0,0 1,70 80H38A8,8 0,0 1,30 72V45A8,8 0,0 1,38 37Z",
+            ),
+            fill = SolidColor(body),
+        )
+        .addPath(
+            pathData = addPathNodes(
+                "M40.6,55a3.4,3.4 0,1 0,6.8 0a3.4,3.4 0,1 0,-6.8 0ZM60.6,55a3.4,3.4 0,1 0,6.8 0a3.4,3.4 0,1 0,-6.8 0Z",
+            ),
+            fill = SolidColor(Color.White),
+        )
+        .addPath(
+            pathData = addPathNodes("M50,61q2,3.4 4,0q2,3.4 4,0"),
+            stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round,
+        )
+        .addPath(
+            pathData = addPathNodes("M33,59.5L40,60.5M33.5,64.5L40,63.5M75,59.5L68,60.5M74.5,64.5L68,63.5"),
+            stroke = SolidColor(Color.White), strokeAlpha = 0.55f, strokeLineWidth = 1.4f, strokeLineCap = StrokeCap.Round,
+        )
+        .clearGroup()
+        .build()
 }
 
 /**

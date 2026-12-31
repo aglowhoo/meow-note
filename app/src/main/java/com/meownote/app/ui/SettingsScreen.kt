@@ -1,6 +1,7 @@
 package com.meownote.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -316,7 +317,7 @@ private fun Footer() {
     }
     Box(Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CatFace(color = c.accent, filled = true, size = 28.dp)
+            Image(remember(c.accent) { MeowIcons.cat(c.accent) }, contentDescription = null)
             Spacer(Modifier.height(6.dp))
             Text("MEOW NOTE", color = c.textSub, fontSize = 12.sp, letterSpacing = 3.sp)
             Text("ver $version", color = c.textSub, fontSize = 11.sp)
