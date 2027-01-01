@@ -22,7 +22,7 @@ import com.meownote.app.ui.MeowTheme
 import com.meownote.app.widget.ACTION_NEW_NOTE
 
 /** 起動アニメ（耳ぴょこ）の長さ。これより早く画面ができても、アニメが終わるまで起動画面を出しておく */
-private const val SPLASH_ANIMATION_MS = 950L
+private const val SPLASH_ANIMATION_MS = 1100L
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()

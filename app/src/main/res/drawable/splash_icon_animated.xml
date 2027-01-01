@@ -1,30 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  起動画面のアニメ「耳ぴょこ」：左耳 → 右耳の順に立ち、最後にまばたき（合計 約 0.9 秒）。
-  アイコン背景つきの起動画面では 240dp のうち中央の直径 160dp が見えるので、全体を 0.78 倍にしている
+  起動画面のアニメ「耳ぴょこ」：左耳 → 右耳の順に立ち、まばたきと一緒に右下の丸が出て、ペンの線が書かれる（合計 約 1 秒）。
+  アイコン背景つきの起動画面では 240dp のうち中央の直径 160dp が見えるので、その中に収まる大きさにしている
 -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector android:width="240dp" android:height="240dp"
             android:viewportWidth="108" android:viewportHeight="108">
-            <group android:scaleX="0.78" android:scaleY="0.78" android:pivotX="54" android:pivotY="54">
-                <group android:name="earL" android:pivotX="42.5" android:pivotY="44" android:scaleY="0">
-                    <path android:fillColor="@color/icon_cat" android:pathData="M34,44L38,26L51,38Z" />
+            <!-- 猫の大きさは前と同じで、並びはアプリのアイコンと同じ（0.78 ÷ 0.74 倍） -->
+            <group android:scaleX="1.054" android:scaleY="1.054" android:pivotX="54" android:pivotY="54">
+                <group android:translateX="-2" android:translateY="-3">
+                    <group android:scaleX="0.74" android:scaleY="0.74" android:pivotX="54" android:pivotY="53">
+                        <group android:name="earL" android:pivotX="42.5" android:pivotY="44" android:scaleY="0">
+                            <path android:fillColor="@color/icon_cat" android:pathData="M34,44L38,26L51,38Z" />
+                        </group>
+                        <group android:name="earR" android:pivotX="65.5" android:pivotY="44" android:scaleY="0">
+                            <path android:fillColor="@color/icon_cat" android:pathData="M57,38L70,26L74,44Z" />
+                        </group>
+                        <path android:fillColor="@color/icon_cat"
+                            android:pathData="M38,37H70A8,8 0 0 1 78,45V72A8,8 0 0 1 70,80H38A8,8 0 0 1 30,72V45A8,8 0 0 1 38,37Z" />
+                        <group android:name="eyes" android:pivotX="54" android:pivotY="55">
+                            <path android:fillColor="#FFFFFF" android:pathData="M44,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
+                            <path android:fillColor="#FFFFFF" android:pathData="M64,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
+                        </group>
+                        <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
+                            android:pathData="M50,61q2,3.4 4,0q2,3.4 4,0" />
+                        <path android:strokeColor="#8CFFFFFF" android:strokeWidth="1.4" android:strokeLineCap="round"
+                            android:pathData="M33,59.5L40,60.5M33.5,64.5L40,63.5M75,59.5L68,60.5M74.5,64.5L68,63.5" />
+                    </group>
                 </group>
-                <group android:name="earR" android:pivotX="65.5" android:pivotY="44" android:scaleY="0">
-                    <path android:fillColor="@color/icon_cat" android:pathData="M57,38L70,26L74,44Z" />
+                <!-- 右下の丸とペン。外の輪は猫との間のすき間で、起動画面の丸い地の色にする -->
+                <group android:name="mark" android:pivotX="69" android:pivotY="69" android:scaleX="0" android:scaleY="0">
+                    <path android:fillColor="@color/splash_icon_background" android:pathData="M57,69a12,12 0 1,0 24,0a12,12 0 1,0 -24,0Z" />
+                    <path android:fillColor="@color/icon_cat" android:pathData="M59,69a10,10 0 1,0 20,0a10,10 0 1,0 -20,0Z" />
+                    <group android:pivotX="12" android:pivotY="12" android:scaleX="0.6" android:scaleY="0.6"
+                        android:translateX="57" android:translateY="57">
+                        <path android:name="pen" android:strokeColor="#FFFFFF" android:strokeWidth="2.8"
+                            android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathEnd="0"
+                            android:pathData="M4.5 19.5l1-4.5L15.5 5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L9 18.5zM13.5 7l3.5 3.5" />
+                    </group>
                 </group>
-                <path android:fillColor="@color/icon_cat"
-                    android:pathData="M38,37H70A8,8 0 0 1 78,45V72A8,8 0 0 1 70,80H38A8,8 0 0 1 30,72V45A8,8 0 0 1 38,37Z" />
-                <group android:name="eyes" android:pivotX="54" android:pivotY="55">
-                    <path android:fillColor="#FFFFFF" android:pathData="M44,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
-                    <path android:fillColor="#FFFFFF" android:pathData="M64,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
-                </group>
-                <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round"
-                    android:pathData="M50,61q2,3.4 4,0q2,3.4 4,0" />
-                <path android:strokeColor="#8CFFFFFF" android:strokeWidth="1.4" android:strokeLineCap="round"
-                    android:pathData="M33,59.5L40,60.5M33.5,64.5L40,63.5M75,59.5L68,60.5M74.5,64.5L68,63.5" />
             </group>
         </vector>
     </aapt:attr>
@@ -51,6 +67,25 @@
                 <objectAnimator android:propertyName="scaleY" android:valueFrom="0.1" android:valueTo="1"
                     android:duration="110" />
             </set>
+        </aapt:attr>
+    </target>
+    <!-- まばたきと一緒に丸がぽんと出て、そのあとペンの線が書かれる -->
+    <target android:name="mark">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1"
+                    android:startOffset="620" android:duration="200"
+                    android:interpolator="@android:anim/overshoot_interpolator" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1"
+                    android:startOffset="620" android:duration="200"
+                    android:interpolator="@android:anim/overshoot_interpolator" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="pen">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1"
+                android:startOffset="800" android:duration="200" />
         </aapt:attr>
     </target>
 </animated-vector>

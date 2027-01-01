@@ -21,8 +21,8 @@ android {
         applicationId = "com.meownote.app"
         minSdk = 31
         targetSdk = 35
-        versionCode = 22
-        versionName = "4.0.0"
+        versionCode = 23
+        versionName = "4.1.0"
     }
 
     signingConfigs {
